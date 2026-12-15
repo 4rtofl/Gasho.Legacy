@@ -1,95 +1,39 @@
-# Gasho
+# Gasho.Legacy
 
-Mac や Ubuntu Server で動く Claude Code のセッションを、1つのブラウザー画面から起動し、指示を送り、見守るためのダッシュボード。スマホからも使える。
+Gasho がモノレポだった間（2026-11-11〜2026-12-09）の記録です。**このリポジトリはアーカイブしてあり、今は使いません。** Issue・PR・コミット・タグは、記録としてそのまま残しています。
 
-- **セッションを起動して操作する**：working server とフォルダーを選んで Claude Code（Remote Control）を起動し、指示、停止、権限の確認、モデルの切り替え、添付ができる。公式アプリからも同じセッションを操作できる
-- **worktree ごとに並べる**：サイドバーにセッションを worktree ごとにまとめ、確認待ちやオフラインがひと目でわかる
-- **リポジトリの様子を見る**：ブランチグラフ、フォルダーのファイル（編集もできる）、GitHub の Issue と Pull request を、セッションの横に開く
-- **通知を受け取る**：応答の完了や確認待ちを、iPhone のホーム画面に追加した Gasho にも通知する
-- **プラグインで足す**：[GashoPlugins](https://github.com/4rtofl/GashoPlugins) から画面と機能を足せる
+もとは `4rtofl/Gasho` という名前でした。`4rtofl/Gasho` の名前は、Gasho の公式サイトとドキュメントのリポジトリに使います。
 
-Claude Code が動くマシンを **working server**、ダッシュボードのサーバーを **Gasho サーバー** と呼ぶ。
+## 今の Gasho
 
-## 入れ方
+Gasho は、リポジトリを分けて開発しています。変更は [4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) の Issue から始め、そこから各リポジトリに分けて進めます。
 
-Node.js 24 以上が要る。Gasho サーバーと gasho-daemon は、GitHub Packages の npm パッケージとして配っているので、リポジトリの clone は要らない。
-
-### 1. GitHub Packages から入れられるようにする
-
-Gasho サーバーと各 working server で、初めてのときだけ行う。
-
-```bash
-gh auth refresh -s read:packages
-npm config set @4rtofl:registry https://npm.pkg.github.com
-npm config set //npm.pkg.github.com/:_authToken "$(gh auth token)"
-```
-
-### 2. Gasho サーバーを常駐させる
-
-```bash
-npx @4rtofl/gasho-hub@latest service install   # Ubuntu は systemd、Mac は launchd。LAN 側の 0.0.0.0:7740 で待ち受ける
-```
-
-起動すると、LAN から開くときの URL がログに出る。受け付ける接続元は、既定ではこのマシンと LAN のプライベートアドレスだけ。詳しくは [docs/hub-setup.md](docs/hub-setup.md)。
-
-### 3. ブラウザーを登録する
-
-Gasho は、登録した端末からしか使えない。
-
-```bash
-npx @4rtofl/gasho-hub pair   # 登録コード（10分間有効、1回だけ使える）を出す
-```
-
-ブラウザーで `http://<Gasho サーバーの IP アドレス>:7740` を開き、コードを入れる。2台目からは、登録済みの端末の「端末」画面でもコードを出せる。
-
-### 4. working server に gasho-daemon を入れる
-
-Claude Code を動かすマシンごとに、gasho-daemon を1つ動かす。
-
-```bash
-npx @4rtofl/gasho-daemon register --server http://<Gasho サーバーの IP アドレス>:7740 --code <コード>
-npx @4rtofl/gasho-daemon doctor            # 要るもの（Claude Code、git、gh、hooks など）が揃っているかを確かめる
-npx @4rtofl/gasho-daemon service install   # 常駐させる
-```
-
-通知を使うときは hooks も入れる。詳しくは [docs/daemon-setup.md](docs/daemon-setup.md)。
-
-常駐させた Gasho サーバーと gasho-daemon は、Gasho の「端末」の画面から更新できる。新しい版がうまく起動しなかったときは、自動で前の版に戻す。
-
-### 外から使う
-
-Gasho サーバーは LAN の中だけで使う前提にしている。外から使うときや、iPhone のホーム画面に追加して使うときは、Tailscale を入れ、Gasho サーバーで `sudo tailscale serve --bg 7740` を実行する。`https://<マシン名>.<tailnet>.ts.net/` で Gasho を開けるようになる。iPhone で通知を受け取る手順も含め、[docs/iphone.md](docs/iphone.md) にまとめた。
-
-Mac の gasho-daemon を家の外からつなぐときは、Gasho サーバーの `~/.config/gasho/hub.env` に `GASHO_ALLOW_NETS=lan,tailscale` と書いて動かし直し、Tailscale のアドレスからも受け付ける。
-
-LAN の中では通信が暗号化されない。端末のトークンも平文で流れるので、家の LAN を信用できる前提で使う。LAN を信用できないときも Tailscale を使う。
-
-## ドキュメント
-
-| 文書 | 中身 |
+| リポジトリ | 中身 |
 |---|---|
-| [docs/usage.md](docs/usage.md) | 画面の使い方（セッション、サイドバー、入力欄、パネル、キーボードのショートカット、ホーム、プラグイン） |
-| [docs/cli.md](docs/cli.md) | working server のコマンド（`gasho-daemon session`・`worktree`） |
-| [docs/hub-setup.md](docs/hub-setup.md) | Gasho サーバーの入れ方、更新、設定 |
-| [docs/daemon-setup.md](docs/daemon-setup.md) | gasho-daemon の入れ方、更新、設定 |
-| [docs/iphone.md](docs/iphone.md) | 外から・iPhone で使う |
-| [docs/plugins.md](docs/plugins.md) | プラグインの仕組みと API |
-| [docs/development.md](docs/development.md) | 開発、テスト、公開 |
-| [docs/spec.md](docs/spec.md) | 仕様 |
-| [docs/research.md](docs/research.md) | 調査と検証の記録 |
+| [4rtofl/Gasho.Epic](https://github.com/4rtofl/Gasho.Epic) | 全体の Issue・リリースの系列・貢献の決まり。下のリポジトリを submodule に持つ |
+| [4rtofl/Gasho.Daemon](https://github.com/4rtofl/Gasho.Daemon) | gasho-daemon（Rust）。各 working server でセッションを起動・操作する |
+| [4rtofl/Gasho.Hub](https://github.com/4rtofl/Gasho.Hub) | gasho-hub（Gasho サーバー）と protocol |
+| [4rtofl/Gasho.Web](https://github.com/4rtofl/Gasho.Web) | 画面（gasho-web）・plugin-sdk・E2E |
+| [4rtofl/Gasho.Mobile](https://github.com/4rtofl/Gasho.Mobile) | iOS・Android のアプリ |
+| [4rtofl/Gasho.GPUI](https://github.com/4rtofl/Gasho.GPUI) | GPUI のネイティブアプリ |
+| [4rtofl/Gasho.Plugins](https://github.com/4rtofl/Gasho.Plugins) | プラグイン |
 
-## 構成
+入れ方と使い方は、各リポジトリの README にあります。
+
+## ここに残っているもの
 
 | ディレクトリ | 中身 |
 |---|---|
-| `apps/hub` | gasho-hub（Gasho サーバー）。各 working server からの情報をまとめて保存し、画面に配信する。端末の登録も管理する |
-| `apps/daemon` | gasho-daemon。各 working server で動き、セッションの起動と入力、会話・hooks のイベントの送信を受け持つ。`claude-plugin/` は、起動するセッションに読ませる Claude Code のプラグイン（スキル `gasho:launch-gasho-session` など）。`terminal-host/` は、セッションの端末の Rust 版（`node apps/daemon/scripts/terminal-host.ts` で cargo がビルドし、`native/` に置く）。同じバイナリが、起動するセッションのステータスラインの中継と worktree の hook も受け持つ |
-| `apps/web` | gasho-web。画面（Vite・React・Tailwind CSS・easyui.site の部品） |
-| `packages/protocol` | 3つで共有する型 |
-| `packages/plugin-sdk` | プラグインの SDK |
+| `apps/daemon` | TypeScript 版の gasho-daemon。公開はやめた（#398）。今は [4rtofl/Gasho.Daemon](https://github.com/4rtofl/Gasho.Daemon) の Rust 版を使う。`apps/hub`・E2E の harness・docs が参照しているので、消さずに残している |
+| `apps/hub` | TypeScript 版の gasho-hub。今は [4rtofl/Gasho.Hub](https://github.com/4rtofl/Gasho.Hub) を使う |
+| `apps/web` | 画面。今は [4rtofl/Gasho.Web](https://github.com/4rtofl/Gasho.Web) を使う |
+| `packages/protocol`・`packages/plugin-sdk` | 共有の型とプラグインの SDK。今は Gasho.Hub・Gasho.Web から公開している |
 | `e2e` | Playwright の E2E テスト |
-| `infra/release-trigger` | 公開と E2E を定期的に起動する Cloudflare Worker |
-| `nakamaba/` | Nakamaba で配信している「🙏 Gasho」のサイト（ダッシュボードとは別） |
+| `infra/release-trigger` | 定期実行の Cloudflare Worker。ソースは [4rtofl/Gasho.Epic の `infra/release-trigger`](https://github.com/4rtofl/Gasho.Epic/tree/main/infra/release-trigger) に移した。ここのものは直さない |
+| `docs/` | モノレポだった頃のドキュメント。新しい `4rtofl/Gasho` に、同じファイル名で書き直して置く |
+| `nakamaba/` | Nakamaba で配信している「🙏 Gasho」のサイト。新しい `4rtofl/Gasho` に移す |
+
+置き場所は #339 で、アーカイブの手順は #343 で決めました。ブランチ（作業ブランチと、Issue・PR に貼った画像の置き場所の `assets/*`）も、消さずに残しています。
 
 ## フォント・アイコン・音
 
